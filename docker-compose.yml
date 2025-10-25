@@ -1,0 +1,61 @@
+version: "3.8"
+
+services:
+  # MariaDB Database
+  db:
+    image: mariadb:latest
+    container_name: robvue_wp_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - wp_network
+
+  # WordPress (Headless)
+  wordpress:
+    image: wordpress:latest
+    container_name: robvue_wp_backend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${DB_NAME}
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./wp-headless/themes:/var/www/html/wp-content/themes
+      - ./wp-headless/plugins:/var/www/html/wp-content/plugins
+      - ./wp-headless/uploads:/var/www/html/wp-content/uploads
+    depends_on:
+      - db
+    networks:
+      - wp_network
+
+  # Vue.js Frontend
+  vue-frontend:
+    build: ./vue-frontend
+    container_name: robvue_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./vue-frontend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - VUE_APP_WP_API_URL=http://localhost:8080/wp-json/wp/v2
+    networks:
+      - wp_network
+
+volumes:
+  db_data:
+
+networks:
+  wp_network:
+    driver: bridge

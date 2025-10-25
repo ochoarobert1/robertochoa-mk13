@@ -1,0 +1,5 @@
+.env
+node_modules
+/wp-headless/plugins
+/wp-headless/uploads
+/wp-headless/themes/twenty**
